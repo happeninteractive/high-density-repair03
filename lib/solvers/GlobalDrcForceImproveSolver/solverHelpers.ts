@@ -165,6 +165,11 @@ const createSimplifiedTraces = (
   return { traces, traceRouteIndexById, traceConnectionNameById }
 }
 
+/** The gap kept between a via or trace and another net's trace: the board's own minimum when it sets one, otherwise 0.1 mm. */
+export const getTraceToTraceClearance = (
+  srj: Pick<SimpleRouteJson, "minTraceToPadEdgeClearance">,
+) => srj.minTraceToPadEdgeClearance ?? RELAXED_DRC_OPTIONS.traceClearance ?? 0.1
+
 const getDrcErrorSeverity = (error: Record<string, unknown>) => {
   const message = typeof error.message === "string" ? error.message : ""
   const gapMatch = message.match(/gap: (-?\d+(?:\.\d+)?)mm/)
@@ -524,8 +529,7 @@ const getBroadSpatialInteractionDistance = (
     (currentMax, segment) => Math.max(currentMax, segment.radius),
     srj.minTraceWidth / 2,
   )
-  const traceClearance =
-    (RELAXED_DRC_OPTIONS.traceClearance ?? 0.1) + CLEARANCE_SLACK
+  const traceClearance = getTraceToTraceClearance(srj) + CLEARANCE_SLACK
 
   return Math.max(
     maxViaRadius * 2 + PREFERRED_VIA_TO_VIA_CLEARANCE + CLEARANCE_SLACK,
@@ -2701,7 +2705,7 @@ const pushViaSegmentPair = (
   const requiredDistance =
     via.radius +
     segment.radius +
-    (RELAXED_DRC_OPTIONS.traceClearance ?? 0.1) +
+    getTraceToTraceClearance(srj) +
     CLEARANCE_SLACK
   const penetration = requiredDistance - distance
   if (penetration <= 0) return false
@@ -2763,7 +2767,7 @@ const pushSegmentSegmentPair = (
   const requiredDistance =
     left.radius +
     right.radius +
-    (RELAXED_DRC_OPTIONS.traceClearance ?? 0.1) +
+    getTraceToTraceClearance(srj) +
     CLEARANCE_SLACK
   // Grid cells are deliberately coarse. Read live endpoints, since earlier
   // pairs in this pass may have moved them, and keep boundary cases on the
